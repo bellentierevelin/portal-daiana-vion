@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == "GvBxTyQ8acNQGW91xlTyUTrEHWi2"; }
+
+    match /users/{userId} {
+      allow create: if signedIn() && request.auth.uid == userId
+        && !request.resource.data.keys().hasAny(['role','admin']);
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      allow update: if signedIn() && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role','admin']);
+      allow delete: if isAdmin();
+    }
+
+    match /availability/{day} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Only exposes whether a time slot is occupied, never patient identity.
+    match /slotLocks/{slotId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['date','booked'])
+        && request.resource.data.booked == true;
+      allow update, delete: if isAdmin();
+    }
+
+    match /appointments/{slotId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'booked'
+        && request.resource.data.keys().hasOnly(['patientId','email','date','startAt','endAt','status','createdAt'])
+        && request.resource.data.startAt is timestamp
+        && request.resource.data.endAt is timestamp
+        && request.resource.data.startAt < request.resource.data.endAt
+        && request.resource.data.startAt > request.time;
+      allow update, delete: if isAdmin();
+    }
+  }
+}
