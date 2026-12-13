@@ -1,0 +1,32 @@
+ESPACIO DE PSICOLOGÍA | DAIANA VION
+Paquete actualizado
+
+ARCHIVOS
+- index.html: aplicación web.
+- firestore.rules: reglas de seguridad Firestore.
+
+CAMBIOS DE ESTA VERSIÓN
+- Mantiene Firebase y el diseño existente.
+- Registro, inicio de sesión y recuperación de contraseña.
+- Horarios semanales y excepciones por fecha.
+- Nueva publicación administrativa de turnos para los próximos 60 días.
+- Los pacientes solo ven y reservan horarios publicados.
+- La reserva actualiza el horario publicado y crea el turno en una transacción.
+- Cancelación de paciente hasta 24 horas antes y cancelación administrativa.
+- Agenda administrativa y consulta de turnos propios.
+- No se solicitan datos clínicos.
+
+IMPORTANTE ANTES DE USAR CON PACIENTES
+1. Reemplazá index.html en el repositorio GitHub por este archivo.
+2. En Firebase > Firestore > Rules, reemplazá las reglas por firestore.rules y publicalas.
+3. Ingresá como administradora, configurá los horarios habituales y excepciones.
+4. Tocá “Publicar turnos de los próximos 60 días”. Los pacientes no verán turnos hasta publicarlos.
+5. Probá con una cuenta de paciente distinta: registro, reserva, cancelación, y que no pueda ver turnos de otra cuenta.
+
+ADVERTENCIAS
+- No usar datos reales de pacientes hasta completar pruebas en el proyecto.
+- Estas reglas reducen el riesgo de reservas fuera de horarios porque los pacientes no pueden crear turnos si no existe un horario publicado. Aun así, este paquete no constituye una auditoría formal ni una certificación de seguridad.
+- No almacenar historias clínicas ni notas de tratamiento.
+- La app no incluye todavía integración de WhatsApp ni gestión de obras sociales.
+- La cuenta administradora se identifica por el UID ya configurado en el proyecto. No compartas contraseñas ni credenciales.
+- La cancelación administrativa puede necesitar liberar manualmente el turno si una regla personalizada impide completar la transacción; probar antes de producción.

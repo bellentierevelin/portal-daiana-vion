@@ -49,6 +49,8 @@ button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a
 <div class="row"><div><label>Desde</label><input id="from" type="time" value="09:00"></div><div><label>Hasta</label><input id="to" type="time" value="17:00"></div></div>
 <label>Duración de sesión</label><select id="duration"><option>60</option><option>45</option><option>30</option><option>90</option></select>
 <button id="saveHours">Guardar horario habitual</button>
+<button id="publishSlots" class="secondary">Publicar turnos de los próximos 60 días</button>
+<p class="muted">Los pacientes solo podrán reservar turnos publicados por la administración.</p>
 </div>
 <div class="card">
 <h2>Excepciones de agenda</h2><p class="muted">Podés cerrar un día, cambiar su horario o habilitar una fecha especial. Esto no modifica turnos ya reservados.</p>
@@ -73,7 +75,7 @@ button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,Timestamp,runTransaction,orderBy,deleteDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,Timestamp,runTransaction,orderBy,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyDklv0cS5QxvjTdd9QHdwFJvLCFgWcFUhY",authDomain:"espaciopsicologia-daianavion.firebaseapp.com",projectId:"espaciopsicologia-daianavion",storageBucket:"espaciopsicologia-daianavion.firebasestorage.app",messagingSenderId:"233890141716",appId:"1:233890141716:web:5f3276a2704c6ad2d37901"};
 const ADMIN_UID="GvBxTyQ8acNQGW91xlTyUTrEHWi2",app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 let slotMap={},isAdmin=false;
@@ -96,22 +98,32 @@ onAuthStateChanged(auth,async u=>{
 });
 $("date").min=dateKey(new Date());$("date").onchange=loadSlots;
 async function loadSlots(){
- const date=$("date").value;if(!date)return;const today=dateKey(new Date());$("slots").innerHTML='<option value="">Buscando horarios…</option>';
+ const date=$("date").value;if(!date)return;
+ const today=dateKey(new Date());
+ $("slots").innerHTML='<option value="">Buscando horarios…</option>';
  if(date<today){$("slots").innerHTML='<option value="">Elegí una fecha futura</option>';return}
  try{
-  const d=new Date(date+"T12:00:00"),ex=await getDoc(doc(db,"availabilityExceptions",date));
-  let h;if(ex.exists()){const x=ex.data();if(!x.enabled){$("slots").innerHTML='<option value="">No hay atención esta fecha</option>';return}h=x}
-  else{const s=await getDoc(doc(db,"availability",String(d.getDay())));if(!s.exists()||!s.data().enabled){$("slots").innerHTML='<option value="">No hay horarios publicados</option>';return}h=s.data()}
-  const opts=[];let t=parseLocal(date,h.from),end=parseLocal(date,h.to),dur=Number(h.duration||60);
-  while(t.getTime()+dur*60000<=end.getTime()){const start=new Date(t),finish=new Date(t.getTime()+dur*60000),id=date+"_"+String(start.getHours()).padStart(2,"0")+"-"+String(start.getMinutes()).padStart(2,"0");if(start>new Date())opts.push({id,label:start.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),start,finish});t=new Date(t.getTime()+dur*60000)}
-  const locks=await getDocs(query(collection(db,"slotLocks"),where("date","==",date))),booked=new Set();locks.forEach(s=>{if(s.data().booked)booked.add(s.id)});
-  slotMap=Object.fromEntries(opts.map(o=>[o.id,o]));const free=opts.filter(o=>!booked.has(o.id));
-  $("slots").innerHTML='<option value="">'+(free.length?'Elegí un horario':'No quedan horarios disponibles')+'</option>'+free.map(o=>`<option value="${o.id}">${o.label}</option>`).join("");
+  const q=await getDocs(query(collection(db,"publishedSlots"),where("date","==",date)));
+  const free=[];
+  q.forEach(s=>{const x=s.data();if(x.status==="open" && x.startAt?.toDate && x.startAt.toDate()>new Date())free.push({id:s.id,label:x.startAt.toDate().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"})})});
+  free.sort((a,b)=>a.id.localeCompare(b.id));
+  slotMap=Object.fromEntries(free.map(x=>[x.id,x]));
+  $("slots").innerHTML='<option value="">'+(free.length?'Elegí un horario':'No hay turnos publicados disponibles para esta fecha')+'</option>'+free.map(o=>`<option value="${o.id}">${o.label}</option>`).join("");
  }catch(e){$("slots").innerHTML='<option value="">No se pudieron cargar los horarios</option>';msg("Error consultando disponibilidad.")}
 }
 $("book").onclick=async()=>{
- const id=$("slots").value,o=slotMap[id],u=auth.currentUser;if(!id||!o)return msg("Elegí un horario disponible.");
- try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),lr=doc(db,"slotLocks",id),ls=await tx.get(lr);if(ls.exists()&&ls.data().booked)throw Error("Ese horario acaba de ocuparse. Elegí otro.");tx.set(ar,{patientId:u.uid,email:u.email||"",date:$("date").value,startAt:Timestamp.fromDate(o.start),endAt:Timestamp.fromDate(o.finish),status:"booked",createdAt:Timestamp.now()});tx.set(lr,{date:$("date").value,booked:true})});msg("Solicitud de turno registrada.");await loadMine(u);await loadSlots()}catch(e){msg("No se pudo reservar. "+(e.message||"Intentá nuevamente."))}
+ const id=$("slots").value,u=auth.currentUser;if(!id)return msg("Elegí un horario disponible.");
+ try{
+  await runTransaction(db,async tx=>{
+   const sr=doc(db,"publishedSlots",id),slot=await tx.get(sr);
+   if(!slot.exists()||slot.data().status!=="open")throw Error("Ese horario acaba de ocuparse. Elegí otro.");
+   const x=slot.data(),ar=doc(db,"appointments",id),existing=await tx.get(ar);
+   if(existing.exists()&&existing.data().status==="booked")throw Error("Ese horario ya está reservado.");
+   tx.set(ar,{patientId:u.uid,email:u.email||"",date:x.date,startAt:x.startAt,endAt:x.endAt,status:"booked",createdAt:Timestamp.now()});
+   tx.update(sr,{status:"booked"});
+  });
+  msg("Turno reservado correctamente.");await loadMine(u);await loadSlots();
+ }catch(e){msg("No se pudo reservar. "+(e.message||"Intentá nuevamente."))}
 };
 async function loadMine(u){
  const q=await getDocs(query(collection(db,"appointments"),where("patientId","==",u.uid)));$("myAppointments").innerHTML="";
@@ -119,6 +131,37 @@ async function loadMine(u){
  q.forEach(s=>{const a=s.data(),el=document.createElement("div");el.className="item";const title=document.createElement("strong");title.textContent=fmt(a.startAt);const status=document.createElement("span");status.className="pill";status.textContent=a.status==="cancelled"?"Cancelado":"Reservado";el.append(title,status);
  if(a.status==="booked"){const b=document.createElement("button");b.className="secondary";b.textContent="Cancelar turno";b.onclick=()=>cancelAppointment(s.id,a,false);el.append(b)}$("myAppointments").append(el)});
 }
+$("publishSlots").onclick=async()=>{
+ if(!confirm("Se van a publicar los horarios disponibles de los próximos 60 días según la agenda habitual y las excepciones. ¿Continuar?"))return;
+ const btn=$("publishSlots");btn.disabled=true;btn.textContent="Publicando…";
+ try{
+  const today=new Date();today.setHours(0,0,0,0);
+  const last=new Date(today);last.setDate(last.getDate()+59);
+  const from=dateKey(today),to=dateKey(last);
+  const existing=await getDocs(query(collection(db,"publishedSlots"),where("date",">=",from),where("date","<=",to)));
+  const known=new Set(existing.docs.map(d=>d.id));
+  const batchLimit=400;let batch=writeBatch(db),count=0,pending=0;
+  for(let offset=0;offset<60;offset++){
+   const day=new Date(today);day.setDate(day.getDate()+offset);const date=dateKey(day);
+   const ex=await getDoc(doc(db,"availabilityExceptions",date));let h=null;
+   if(ex.exists()){const x=ex.data();if(x.enabled)h=x}
+   else{const regular=await getDoc(doc(db,"availability",String(day.getDay())));if(regular.exists()&&regular.data().enabled)h=regular.data()}
+   if(!h)continue;
+   const duration=Number(h.duration||60),begin=parseLocal(date,h.from),finish=parseLocal(date,h.to);
+   for(let t=new Date(begin);t.getTime()+duration*60000<=finish.getTime();t=new Date(t.getTime()+duration*60000)){
+    if(t<=new Date())continue;
+    const end=new Date(t.getTime()+duration*60000),id=date+"_"+String(t.getHours()).padStart(2,"0")+"-"+String(t.getMinutes()).padStart(2,"0");
+    if(known.has(id))continue;
+    batch.set(doc(db,"publishedSlots",id),{date,startAt:Timestamp.fromDate(t),endAt:Timestamp.fromDate(end),status:"open",createdAt:Timestamp.now()});
+    known.add(id);count++;pending++;
+    if(pending>=batchLimit){await batch.commit();batch=writeBatch(db);pending=0}
+   }
+  }
+  if(pending)await batch.commit();
+  msg(`Listo. Se publicaron ${count} horarios nuevos. Los turnos ya existentes se conservaron.`);
+  if($("date").value)await loadSlots();
+ }catch(e){msg("No se pudieron publicar los horarios. Revisá las reglas de Firestore y volvé a intentar.")}finally{btn.disabled=false;btn.textContent="Publicar turnos de los próximos 60 días"}
+};
 $("saveHours").onclick=async()=>{try{const day=$("weekday").value,from=$("from").value,to=$("to").value,duration=Number($("duration").value);if(!from||!to||from>=to)throw Error();await setDoc(doc(db,"availability",day),{enabled:true,from,to,duration,updatedAt:Timestamp.now()});msg("Horario habitual guardado.")}catch(e){msg("Revisá que el horario de fin sea posterior al de inicio.")}};
 $("exceptionMode").onchange=()=>$("exceptionHours").classList.toggle("hidden",$("exceptionMode").value!=="hours");
 $("exceptionDate").min=dateKey(new Date());
@@ -134,7 +177,7 @@ async function loadAll(){
 async function cancelAppointment(id,a,admin){
  if(!admin&&a.startAt.toDate().getTime()-Date.now()<24*60*60*1000)return msg("Podés cancelar hasta 24 horas antes del turno. Para cambios más cercanos, contactá a Daiana.");
  if(!confirm("¿Confirmás la cancelación de este turno?"))return;
- try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),lr=doc(db,"slotLocks",id),snap=await tx.get(ar);if(!snap.exists()||snap.data().status!=="booked")throw Error("El turno ya no está disponible.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});tx.delete(lr)});msg("Turno cancelado.");if(admin)await loadAll();else await loadMine(auth.currentUser)}catch(e){msg("No se pudo cancelar el turno.")}
+ try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),sr=doc(db,"publishedSlots",id),snap=await tx.get(ar),slot=await tx.get(sr);if(!snap.exists()||snap.data().status!=="booked"||!slot.exists()||slot.data().status!=="booked")throw Error("El turno ya no está disponible.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});tx.update(sr,{status:"open"})});msg("Turno cancelado.");if(admin)await loadAll();else{await loadMine(auth.currentUser);if($("date").value)await loadSlots()}}catch(e){msg("No se pudo cancelar el turno.")}
 }
 $("agendaFrom").value=dateKey(new Date());$("agendaTo").value=dateKey(new Date(Date.now()+30*86400000));
 </script>
