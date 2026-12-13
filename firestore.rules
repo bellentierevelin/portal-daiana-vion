@@ -2,15 +2,18 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.uid == "GvBxTyQ8acNQGW91xlTyUTrEHWi2"; }
+    function isAdmin() {
+      return signedIn() &&
+        request.auth.uid == "GvBxTyQ8acNQGW91xlTyUTrEHWi2";
+    }
 
     match /users/{userId} {
       allow create: if signedIn() && request.auth.uid == userId
-        && !request.resource.data.keys().hasAny(['role','admin']);
+        && request.resource.data.keys().hasOnly(['email','createdAt']);
       allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
       allow update: if signedIn() && request.auth.uid == userId
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role','admin']);
-      allow delete: if isAdmin();
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']);
+      allow delete: if false;
     }
 
     match /availability/{day} {
@@ -18,17 +21,30 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Only exposes whether a time slot is occupied, never patient identity.
+    match /availabilityExceptions/{date} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Las dos escrituras de una reserva deben ocurrir juntas.
     match /slotLocks/{slotId} {
       allow read: if signedIn();
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['date','booked'])
-        && request.resource.data.booked == true;
-      allow update, delete: if isAdmin();
+        && request.resource.data.booked == true
+        && getAfter(/databases/$(database)/documents/appointments/$(slotId)).data.patientId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/appointments/$(slotId)).data.status == 'booked'
+        && getAfter(/databases/$(database)/documents/appointments/$(slotId)).data.date == request.resource.data.date;
+      allow delete: if isAdmin()
+        || (signedIn()
+          && getAfter(/databases/$(database)/documents/appointments/$(slotId)).data.patientId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/appointments/$(slotId)).data.status == 'cancelled');
+      allow update: if false;
     }
 
     match /appointments/{slotId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.patientId == request.auth.uid);
+      allow read: if isAdmin() ||
+        (signedIn() && resource.data.patientId == request.auth.uid);
       allow create: if signedIn()
         && request.resource.data.patientId == request.auth.uid
         && request.resource.data.status == 'booked'
@@ -36,8 +52,18 @@ service cloud.firestore {
         && request.resource.data.startAt is timestamp
         && request.resource.data.endAt is timestamp
         && request.resource.data.startAt < request.resource.data.endAt
-        && request.resource.data.startAt > request.time;
-      allow update, delete: if isAdmin();
+        && request.resource.data.startAt > request.time
+        && getAfter(/databases/$(database)/documents/slotLocks/$(slotId)).data.booked == true
+        && getAfter(/databases/$(database)/documents/slotLocks/$(slotId)).data.date == request.resource.data.date;
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.patientId == request.auth.uid
+          && resource.data.status == 'booked'
+          && request.resource.data.status == 'cancelled'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','cancelledAt'])
+          && request.time < resource.data.startAt - duration.value(24, 'h')
+          && !existsAfter(/databases/$(database)/documents/slotLocks/$(slotId));
+      allow delete: if false;
     }
   }
 }

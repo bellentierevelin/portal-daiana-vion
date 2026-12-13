@@ -2,113 +2,140 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#efe5df">
 <title>Espacio de Psicología | Daiana Vion</title>
 <style>
-:root{--bg:#f7f2ed;--card:#fffdfa;--ink:#514640;--muted:#8d7e75;--rose:#c58f91;--line:#eadfd7}
+:root{--bg:#f7f2ed;--card:#fffdfa;--ink:#514640;--muted:#8d7e75;--rose:#bd898d;--line:#eadfd7;--green:#557b65;--red:#a45f5f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
 header{padding:26px 18px;text-align:center;background:#efe5df;border-bottom:1px solid var(--line)}
 h1{font:500 25px Georgia,serif;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
-main{max-width:760px;margin:28px auto;padding:0 15px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:20px;margin:14px 0;box-shadow:0 5px 20px #6a4b3810}
-h2{font:500 21px Georgia,serif;margin:0 0 14px}label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
-input,select,button{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:white;color:var(--ink)}
-button{background:var(--rose);color:white;border:0;font-weight:600;margin-top:12px;cursor:pointer}button.secondary{background:#eee4de;color:var(--ink)}button:disabled{opacity:.5}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
-#message{padding:10px;border-radius:10px;background:#f3e9e3;margin:12px 0;white-space:pre-wrap}.brand{letter-spacing:.04em}
+main{max-width:800px;margin:24px auto;padding:0 14px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:19px;margin:14px 0;box-shadow:0 5px 20px #6a4b3810}
+h2{font:500 21px Georgia,serif;margin:0 0 12px}h3{font:500 17px Georgia,serif;margin:18px 0 8px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+input,select,button,textarea{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:white;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+button{background:var(--rose);color:white;border:0;font-weight:600;margin-top:11px;cursor:pointer}
+button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a96868}button:disabled{opacity:.5}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}.muted{color:var(--muted);font-size:13px}
+.item{padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+.item strong{display:block;font-weight:600}.item button{margin-top:8px}
+#message{padding:10px;border-radius:10px;background:#f3e9e3;margin:12px 0;white-space:pre-wrap}
+.pill{display:inline-block;border-radius:20px;padding:3px 9px;background:#eee4de;font-size:12px;margin-top:5px}
+@media(max-width:520px){.row{grid-template-columns:1fr 1fr}.card{padding:16px}h1{font-size:23px}}
 </style>
 </head>
 <body>
-<header><h1 class="brand">Espacio de Psicología</h1><p>Daiana Vion · Atención y turnos</p></header>
+<header><h1>Espacio de Psicología</h1><p>Daiana Vion · Atención y turnos</p></header>
 <main>
 <section id="auth" class="card">
-<h2>Bienvenida/o</h2>
-<p class="muted">Ingresá a tu cuenta o registrate para solicitar un turno.</p>
+<h2>Bienvenida/o</h2><p class="muted">Ingresá a tu cuenta o registrate para solicitar un turno.</p>
 <label>Correo electrónico</label><input id="email" type="email" autocomplete="email">
 <label>Contraseña</label><input id="password" type="password" autocomplete="current-password">
 <div class="row"><button id="login">Ingresar</button><button id="register" class="secondary">Crear cuenta</button></div>
 <button id="reset" class="secondary">Recuperar contraseña</button>
 </section>
 <section id="app" class="hidden">
-<div class="card">
-<div class="row" style="align-items:center"><h2 id="welcome">Mi espacio</h2><button id="logout" class="secondary">Cerrar sesión</button></div>
-<div id="profileArea"></div>
-</div>
+<div class="card"><div class="row" style="align-items:center"><h2 id="welcome">Mi espacio</h2><button id="logout" class="secondary">Cerrar sesión</button></div><div id="profileArea" class="muted"></div></div>
 <div id="patientPanel" class="card hidden">
-<h2>Solicitar un turno</h2>
-<label>Fecha</label><input id="date" type="date">
+<h2>Solicitar un turno</h2><label>Fecha</label><input id="date" type="date">
 <label>Horarios disponibles</label><select id="slots"><option value="">Elegí una fecha</option></select>
 <button id="book">Reservar turno</button>
-<h2 style="margin-top:24px">Mis turnos</h2><div id="myAppointments"></div>
+<h3>Mis turnos</h3><div id="myAppointments"></div>
 </div>
-<div id="adminPanel" class="card hidden">
-<h2>Panel de administración</h2>
-<p class="muted">Configurá los horarios semanales. Los turnos reservados aparecerán debajo.</p>
-<label>Día</label><select id="weekday">
-<option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option>
-</select>
+<div id="adminPanel" class="hidden">
+<div class="card">
+<h2>Horarios habituales</h2><p class="muted">Se repiten todas las semanas. Los cambios puntuales se configuran en el calendario especial.</p>
+<label>Día</label><select id="weekday"><option value="1">Lunes</option><option value="2">Martes</option><option value="3">Miércoles</option><option value="4">Jueves</option><option value="5">Viernes</option><option value="6">Sábado</option><option value="0">Domingo</option></select>
 <div class="row"><div><label>Desde</label><input id="from" type="time" value="09:00"></div><div><label>Hasta</label><input id="to" type="time" value="17:00"></div></div>
-<label>Duración de sesión (minutos)</label><select id="duration"><option>60</option><option>45</option><option>30</option><option>90</option></select>
-<button id="saveHours">Guardar horario</button>
-<h2 style="margin-top:24px">Agenda de turnos</h2><div id="allAppointments"></div>
+<label>Duración de sesión</label><select id="duration"><option>60</option><option>45</option><option>30</option><option>90</option></select>
+<button id="saveHours">Guardar horario habitual</button>
+</div>
+<div class="card">
+<h2>Excepciones de agenda</h2><p class="muted">Podés cerrar un día, cambiar su horario o habilitar una fecha especial. Esto no modifica turnos ya reservados.</p>
+<label>Fecha a modificar</label><input id="exceptionDate" type="date">
+<label>Tipo de excepción</label><select id="exceptionMode"><option value="closed">No atender ese día</option><option value="hours">Horario especial</option></select>
+<div id="exceptionHours" class="hidden"><div class="row"><div><label>Desde</label><input id="exceptionFrom" type="time" value="09:00"></div><div><label>Hasta</label><input id="exceptionTo" type="time" value="13:00"></div></div>
+<label>Duración de sesión</label><select id="exceptionDuration"><option>60</option><option>45</option><option>30</option><option>90</option></select></div>
+<label>Nota interna (opcional)</label><input id="exceptionNote" maxlength="100" placeholder="Ej.: vacaciones, feriado">
+<button id="saveException">Guardar excepción</button>
+<h3>Excepciones cargadas</h3><div id="exceptionsList" class="muted">Cargando…</div>
+</div>
+<div class="card">
+<h2>Agenda de turnos</h2><div class="row"><div><label>Desde</label><input id="agendaFrom" type="date"></div><div><label>Hasta</label><input id="agendaTo" type="date"></div></div>
+<button id="refreshAgenda" class="secondary">Actualizar agenda</button><div id="allAppointments"></div>
+</div>
+<div class="card"><h2>Configuración futura</h2><p class="muted">La gestión de obras sociales/prepagas y los recordatorios automáticos se incorporarán como módulos separados. No se solicitan datos clínicos en este portal.</p></div>
 </div>
 </section>
 <div id="message" class="hidden" role="status"></div>
 <p class="muted" style="text-align:center">Este portal gestiona turnos. No ingreses información clínica ni de tratamiento.</p>
 </main>
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, collection, query, where, getDocs, Timestamp, runTransaction, orderBy } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyDklv0cS5QxvjTdd9QHdwFJvLCFgWcFUhY",
-  authDomain: "espaciopsicologia-daianavion.firebaseapp.com",
-  projectId: "espaciopsicologia-daianavion",
-  storageBucket: "espaciopsicologia-daianavion.firebasestorage.app",
-  messagingSenderId: "233890141716",
-  appId: "1:233890141716:web:5f3276a2704c6ad2d37901"
-};
-const ADMIN_UID = "GvBxTyQ8acNQGW91xlTyUTrEHWi2";
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
-const $=id=>document.getElementById(id);
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,query,where,getDocs,Timestamp,runTransaction,orderBy,deleteDoc} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyDklv0cS5QxvjTdd9QHdwFJvLCFgWcFUhY",authDomain:"espaciopsicologia-daianavion.firebaseapp.com",projectId:"espaciopsicologia-daianavion",storageBucket:"espaciopsicologia-daianavion.firebasestorage.app",messagingSenderId:"233890141716",appId:"1:233890141716:web:5f3276a2704c6ad2d37901"};
+const ADMIN_UID="GvBxTyQ8acNQGW91xlTyUTrEHWi2",app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+let slotMap={},isAdmin=false;
 function msg(t){$("message").textContent=t;$("message").classList.remove("hidden")}
-function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function parseLocal(date,time){const [y,m,d]=date.split("-").map(Number),[h,min]=time.split(":").map(Number);return new Date(y,m-1,d,h,min)}
 function fmt(ts){return ts?.toDate?ts.toDate().toLocaleString("es-AR",{dateStyle:"medium",timeStyle:"short"}):"Fecha pendiente"}
-async function ensureProfile(u){const r=doc(db,"users",u.uid),s=await getDoc(r);if(!s.exists())await setDoc(r,{email:u.email||"",createdAt:Timestamp.now()});}
-$("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){msg("No se pudo ingresar: "+e.message)}};
-$("register").onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);await ensureProfile(c.user)}catch(e){msg("No se pudo crear la cuenta: "+e.message)}};
-$("reset").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("email").value);msg("Te enviamos un correo para recuperar la contraseña.")}catch(e){msg("Revisá el correo ingresado: "+e.message)}};
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function ensureProfile(u){const r=doc(db,"users",u.uid),s=await getDoc(r);if(!s.exists())await setDoc(r,{email:u.email||"",createdAt:Timestamp.now()})}
+$("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){msg("No se pudo ingresar. Revisá el correo y la contraseña.")}};
+$("register").onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);await ensureProfile(c.user)}catch(e){msg("No se pudo crear la cuenta. Verificá el correo y que la contraseña tenga al menos 6 caracteres.")}};
+$("reset").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("email").value);msg("Te enviamos un correo para recuperar la contraseña.")}catch(e){msg("Ingresá un correo válido para recuperar la contraseña.")}};
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async u=>{
- $("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);
- if(!u)return;
- try{await ensureProfile(u);const admin=u.uid===ADMIN_UID;
- $("welcome").textContent=admin?"Administración":"Mi espacio";
- $("profileArea").textContent=u.email||"Cuenta";
- $("adminPanel").classList.toggle("hidden",!admin);$("patientPanel").classList.toggle("hidden",admin);
- if(admin)await loadAll();else await loadMine(u);
- }catch(e){msg("Error al cargar el portal: "+e.message)}
+ $("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);if(!u)return;
+ try{await ensureProfile(u);isAdmin=u.uid===ADMIN_UID;$("welcome").textContent=isAdmin?"Panel de Daiana":"Mi espacio";$("profileArea").textContent=u.email||"Cuenta";
+ $("adminPanel").classList.toggle("hidden",!isAdmin);$("patientPanel").classList.toggle("hidden",isAdmin);
+ if(isAdmin){await loadExceptions();await loadAll()}else await loadMine(u);
+ }catch(e){msg("No se pudo cargar el portal. Revisá la conexión e intentá nuevamente.")}
 });
-async function loadHours(){const snap=await getDoc(doc(db,"availability",String(new Date($("date").value+"T12:00:00").getDay())));return snap.exists()?snap.data():null}
-$("date").min=localDate(new Date());$("date").onchange=async()=>{
- const date=$("date").value;$("slots").innerHTML='<option value="">Cargando...</option>';
+$("date").min=dateKey(new Date());$("date").onchange=loadSlots;
+async function loadSlots(){
+ const date=$("date").value;if(!date)return;const today=dateKey(new Date());$("slots").innerHTML='<option value="">Buscando horarios…</option>';
+ if(date<today){$("slots").innerHTML='<option value="">Elegí una fecha futura</option>';return}
  try{
-  const day=new Date(date+"T12:00:00").getDay(),h=await getDoc(doc(db,"availability",String(day)));
-  if(!h.exists()||!h.data().enabled){$("slots").innerHTML='<option value="">No hay horarios publicados</option>';return}
-  const x=h.data(),opts=[];let t=parseLocal(date,x.from),end=parseLocal(date,x.to),dur=x.duration||60;
-  while(t.getTime()+dur*60000<=end.getTime()){const start=new Date(t),finish=new Date(t.getTime()+dur*60000);const id=date+"_"+String(start.getHours()).padStart(2,"0")+"-"+String(start.getMinutes()).padStart(2,"0");opts.push({id,label:start.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),start,finish});t=new Date(t.getTime()+dur*60000)}
-  const booked=new Set();const q=await getDocs(query(collection(db,"slotLocks"),where("date","==",date)));
-  q.forEach(d=>{if(d.data().booked)booked.add(d.id)});
-  $("slots").innerHTML='<option value="">Elegí un horario</option>'+opts.filter(o=>!booked.has(o.id)).map(o=>`<option value="${o.id}" data-start="${o.start.toISOString()}" data-end="${o.finish.toISOString()}">${o.label}</option>`).join("");
-  window.slotMap=Object.fromEntries(opts.map(o=>[o.id,o]));
- }catch(e){msg("No se pudieron consultar los horarios: "+e.message)}
-};
+  const d=new Date(date+"T12:00:00"),ex=await getDoc(doc(db,"availabilityExceptions",date));
+  let h;if(ex.exists()){const x=ex.data();if(!x.enabled){$("slots").innerHTML='<option value="">No hay atención esta fecha</option>';return}h=x}
+  else{const s=await getDoc(doc(db,"availability",String(d.getDay())));if(!s.exists()||!s.data().enabled){$("slots").innerHTML='<option value="">No hay horarios publicados</option>';return}h=s.data()}
+  const opts=[];let t=parseLocal(date,h.from),end=parseLocal(date,h.to),dur=Number(h.duration||60);
+  while(t.getTime()+dur*60000<=end.getTime()){const start=new Date(t),finish=new Date(t.getTime()+dur*60000),id=date+"_"+String(start.getHours()).padStart(2,"0")+"-"+String(start.getMinutes()).padStart(2,"0");if(start>new Date())opts.push({id,label:start.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}),start,finish});t=new Date(t.getTime()+dur*60000)}
+  const locks=await getDocs(query(collection(db,"slotLocks"),where("date","==",date))),booked=new Set();locks.forEach(s=>{if(s.data().booked)booked.add(s.id)});
+  slotMap=Object.fromEntries(opts.map(o=>[o.id,o]));const free=opts.filter(o=>!booked.has(o.id));
+  $("slots").innerHTML='<option value="">'+(free.length?'Elegí un horario':'No quedan horarios disponibles')+'</option>'+free.map(o=>`<option value="${o.id}">${o.label}</option>`).join("");
+ }catch(e){$("slots").innerHTML='<option value="">No se pudieron cargar los horarios</option>';msg("Error consultando disponibilidad.")}
+}
 $("book").onclick=async()=>{
- const id=$("slots").value,o=window.slotMap?.[id],u=auth.currentUser;if(!id||!o)return msg("Elegí un horario disponible.");
- try{await runTransaction(db,async tx=>{const r=doc(db,"appointments",id), lock=doc(db,"slotLocks",id),s=await tx.get(lock);if(s.exists()&&s.data().booked)throw new Error("Ese horario acaba de ser reservado. Elegí otro.");tx.set(r,{patientId:u.uid,email:u.email||"",date:$("date").value,startAt:Timestamp.fromDate(o.start),endAt:Timestamp.fromDate(o.finish),status:"booked",createdAt:Timestamp.now()});tx.set(lock,{date:$("date").value,booked:true})});msg("¡Turno reservado!");await loadMine(u);$("date").dispatchEvent(new Event("change"))}catch(e){msg("No se pudo reservar: "+e.message)}
+ const id=$("slots").value,o=slotMap[id],u=auth.currentUser;if(!id||!o)return msg("Elegí un horario disponible.");
+ try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),lr=doc(db,"slotLocks",id),ls=await tx.get(lr);if(ls.exists()&&ls.data().booked)throw Error("Ese horario acaba de ocuparse. Elegí otro.");tx.set(ar,{patientId:u.uid,email:u.email||"",date:$("date").value,startAt:Timestamp.fromDate(o.start),endAt:Timestamp.fromDate(o.finish),status:"booked",createdAt:Timestamp.now()});tx.set(lr,{date:$("date").value,booked:true})});msg("Solicitud de turno registrada.");await loadMine(u);await loadSlots()}catch(e){msg("No se pudo reservar. "+(e.message||"Intentá nuevamente."))}
 };
-async function loadMine(u){const q=await getDocs(query(collection(db,"appointments"),where("patientId","==",u.uid)));$("myAppointments").innerHTML="";q.forEach(s=>{const a=s.data(),d=document.createElement("div");d.className="item";d.textContent=fmt(a.startAt)+" · "+(a.status==="cancelled"?"Cancelado":"Reservado");$("myAppointments").append(d)})}
-$("saveHours").onclick=async()=>{try{const day=$("weekday").value,from=$("from").value,to=$("to").value,duration=Number($("duration").value);if(from>=to)throw new Error("El horario de fin debe ser posterior al de inicio.");await setDoc(doc(db,"availability",day),{enabled:true,from,to,duration,updatedAt:Timestamp.now()});msg("Horario guardado.")}catch(e){msg("No se pudo guardar: "+e.message)}};
-async function loadAll(){const q=await getDocs(query(collection(db,"appointments"),orderBy("startAt")));$("allAppointments").innerHTML="";q.forEach(s=>{const a=s.data(),d=document.createElement("div");d.className="item";d.textContent=fmt(a.startAt)+" · "+a.email+" · "+a.status;$("allAppointments").append(d)})}
+async function loadMine(u){
+ const q=await getDocs(query(collection(db,"appointments"),where("patientId","==",u.uid)));$("myAppointments").innerHTML="";
+ if(q.empty){$("myAppointments").textContent="Todavía no tenés turnos.";return}
+ q.forEach(s=>{const a=s.data(),el=document.createElement("div");el.className="item";const title=document.createElement("strong");title.textContent=fmt(a.startAt);const status=document.createElement("span");status.className="pill";status.textContent=a.status==="cancelled"?"Cancelado":"Reservado";el.append(title,status);
+ if(a.status==="booked"){const b=document.createElement("button");b.className="secondary";b.textContent="Cancelar turno";b.onclick=()=>cancelAppointment(s.id,a,false);el.append(b)}$("myAppointments").append(el)});
+}
+$("saveHours").onclick=async()=>{try{const day=$("weekday").value,from=$("from").value,to=$("to").value,duration=Number($("duration").value);if(!from||!to||from>=to)throw Error();await setDoc(doc(db,"availability",day),{enabled:true,from,to,duration,updatedAt:Timestamp.now()});msg("Horario habitual guardado.")}catch(e){msg("Revisá que el horario de fin sea posterior al de inicio.")}};
+$("exceptionMode").onchange=()=>$("exceptionHours").classList.toggle("hidden",$("exceptionMode").value!=="hours");
+$("exceptionDate").min=dateKey(new Date());
+$("saveException").onclick=async()=>{try{const date=$("exceptionDate").value,mode=$("exceptionMode").value;if(!date||date<dateKey(new Date()))throw Error("Elegí una fecha de hoy en adelante.");let data={date,enabled:mode==="hours",note:$("exceptionNote").value.trim().slice(0,100),updatedAt:Timestamp.now()};if(mode==="hours"){const from=$("exceptionFrom").value,to=$("exceptionTo").value;if(!from||!to||from>=to)throw Error("El horario final debe ser posterior al inicial.");data={...data,from,to,duration:Number($("exceptionDuration").value)}}await setDoc(doc(db,"availabilityExceptions",date),data);msg("Excepción guardada. Los turnos existentes no se modificaron.");$("exceptionNote").value="";await loadExceptions()}catch(e){msg(e.message||"No se pudo guardar la excepción.")}};
+async function loadExceptions(){const q=await getDocs(query(collection(db,"availabilityExceptions"),orderBy("date")));$("exceptionsList").innerHTML="";if(q.empty){$("exceptionsList").textContent="No hay excepciones cargadas.";return}q.forEach(s=>{const a=s.data(),el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=a.date+" · "+(a.enabled?`${a.from} a ${a.to} (${a.duration} min)`:"Día cerrado");const p=document.createElement("div");p.className="muted";p.textContent=a.note||"";const b=document.createElement("button");b.className="secondary";b.textContent="Eliminar excepción";b.onclick=async()=>{if(!confirm("¿Eliminar esta excepción? Los turnos ya reservados no se modifican."))return;try{await deleteDoc(doc(db,"availabilityExceptions",s.id));await loadExceptions();msg("Excepción eliminada.")}catch(e){msg("No se pudo eliminar la excepción.")}};el.append(t,p,b);$("exceptionsList").append(el)})}
+$("refreshAgenda").onclick=loadAll;
+async function loadAll(){
+ const from=$("agendaFrom").value||dateKey(new Date()),to=$("agendaTo").value||"2099-12-31";
+ try{const q=await getDocs(query(collection(db,"appointments"),where("date",">=",from),where("date","<=",to),orderBy("date")));$("allAppointments").innerHTML="";if(q.empty){$("allAppointments").textContent="No hay turnos en ese período.";return}
+ q.forEach(s=>{const a=s.data(),el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=fmt(a.startAt)+" · "+(a.status==="cancelled"?"Cancelado":"Reservado");const p=document.createElement("div");p.className="muted";p.textContent=a.email||"Paciente";el.append(t,p);if(a.status==="booked"){const b=document.createElement("button");b.className="danger";b.textContent="Cancelar turno";b.onclick=()=>cancelAppointment(s.id,a,true);el.append(b)}$("allAppointments").append(el)});
+ }catch(e){msg("No se pudo cargar la agenda. Puede requerir crear un índice en Firebase; si aparece un enlace de error, no lo abras todavía.")}
+}
+async function cancelAppointment(id,a,admin){
+ if(!admin&&a.startAt.toDate().getTime()-Date.now()<24*60*60*1000)return msg("Podés cancelar hasta 24 horas antes del turno. Para cambios más cercanos, contactá a Daiana.");
+ if(!confirm("¿Confirmás la cancelación de este turno?"))return;
+ try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),lr=doc(db,"slotLocks",id),snap=await tx.get(ar);if(!snap.exists()||snap.data().status!=="booked")throw Error("El turno ya no está disponible.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});tx.delete(lr)});msg("Turno cancelado.");if(admin)await loadAll();else await loadMine(auth.currentUser)}catch(e){msg("No se pudo cancelar el turno.")}
+}
+$("agendaFrom").value=dateKey(new Date());$("agendaTo").value=dateKey(new Date(Date.now()+30*86400000));
 </script>
 </body></html>
