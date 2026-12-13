@@ -1,32 +1,27 @@
 ESPACIO DE PSICOLOGÍA | DAIANA VION
-Paquete actualizado
+Actualización de agenda y modalidades
 
 ARCHIVOS
-- index.html: aplicación web.
-- firestore.rules: reglas de seguridad Firestore.
+- index.html: reemplaza el archivo index.html del repositorio GitHub.
+- firestore.rules: reemplaza las reglas de Firestore y pulsa Publicar.
 
-CAMBIOS DE ESTA VERSIÓN
-- Mantiene Firebase y el diseño existente.
-- Registro, inicio de sesión y recuperación de contraseña.
-- Horarios semanales y excepciones por fecha.
-- Nueva publicación administrativa de turnos para los próximos 60 días.
-- Los pacientes solo ven y reservan horarios publicados.
-- La reserva actualiza el horario publicado y crea el turno en una transacción.
-- Cancelación de paciente hasta 24 horas antes y cancelación administrativa.
-- Agenda administrativa y consulta de turnos propios.
-- No se solicitan datos clínicos.
+MEJORAS INCLUIDAS
+- Excepciones por rango de fechas: permite bloquear varios días seguidos (por ejemplo, vacaciones) o cargar horario especial.
+- Al guardar una excepción, se retiran los horarios libres ya publicados de esas fechas. Los turnos reservados se conservan.
+- Agenda mensual, semanal y diaria; al tocar un día se muestra el detalle.
+- Resumen diario de turnos reservados, horarios libres y días bloqueados.
+- Pacientes ven una lista de próximos turnos y su modalidad.
+- Modalidad presencial o virtual en la reserva; Daiana puede habilitar ambas o una sola en los horarios habituales y excepciones de horario especial.
 
-IMPORTANTE ANTES DE USAR CON PACIENTES
-1. Reemplazá index.html en el repositorio GitHub por este archivo.
-2. En Firebase > Firestore > Rules, reemplazá las reglas por firestore.rules y publicalas.
-3. Ingresá como administradora, configurá los horarios habituales y excepciones.
-4. Tocá “Publicar turnos de los próximos 60 días”. Los pacientes no verán turnos hasta publicarlos.
-5. Probá con una cuenta de paciente distinta: registro, reserva, cancelación, y que no pueda ver turnos de otra cuenta.
+INSTALACIÓN
+1. En GitHub, reemplazá index.html por este nuevo index.html.
+2. En Firebase > Firestore Database > Reglas, reemplazá todo por firestore.rules y pulsa Publicar.
+3. Esperá unos minutos y abrí la aplicación. Si no ves cambios, recargá la página.
+4. Probá primero con cuentas y turnos ficticios.
 
-ADVERTENCIAS
-- No usar datos reales de pacientes hasta completar pruebas en el proyecto.
-- Estas reglas reducen el riesgo de reservas fuera de horarios porque los pacientes no pueden crear turnos si no existe un horario publicado. Aun así, este paquete no constituye una auditoría formal ni una certificación de seguridad.
-- No almacenar historias clínicas ni notas de tratamiento.
-- La app no incluye todavía integración de WhatsApp ni gestión de obras sociales.
-- La cuenta administradora se identifica por el UID ya configurado en el proyecto. No compartas contraseñas ni credenciales.
-- La cancelación administrativa puede necesitar liberar manualmente el turno si una regla personalizada impide completar la transacción; probar antes de producción.
+IMPORTANTE
+- No cargues pacientes reales todavía. La actualización fue revisada por sintaxis JavaScript, pero no probada contra tu proyecto Firebase ni con Firebase Rules Emulator.
+- La agenda refleja los turnos publicados y las excepciones registradas; no es una historia clínica.
+- Los turnos reservados se conservan aunque se bloquee un día. Daiana debe revisar esos casos y contactar al paciente si corresponde.
+- Si ya tenías horarios libres publicados para fechas bloqueadas, al guardar la excepción se eliminan solo los slots libres; los reservados no se eliminan.
+- Las excepciones eliminadas no restauran automáticamente los horarios anteriores: luego hay que volver a publicar turnos.
