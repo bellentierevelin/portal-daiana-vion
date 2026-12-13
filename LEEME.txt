@@ -1,27 +1,35 @@
 ESPACIO DE PSICOLOGÍA | DAIANA VION
-Actualización de agenda y modalidades
+Actualización integral del portal de turnos (versión de trabajo)
 
 ARCHIVOS
-- index.html: reemplaza el archivo index.html del repositorio GitHub.
+- index.html: reemplaza el index.html del repositorio GitHub.
 - firestore.rules: reemplaza las reglas de Firestore y pulsa Publicar.
 
-MEJORAS INCLUIDAS
-- Excepciones por rango de fechas: permite bloquear varios días seguidos (por ejemplo, vacaciones) o cargar horario especial.
-- Al guardar una excepción, se retiran los horarios libres ya publicados de esas fechas. Los turnos reservados se conservan.
-- Agenda mensual, semanal y diaria; al tocar un día se muestra el detalle.
-- Resumen diario de turnos reservados, horarios libres y días bloqueados.
-- Pacientes ven una lista de próximos turnos y su modalidad.
-- Modalidad presencial o virtual en la reserva; Daiana puede habilitar ambas o una sola en los horarios habituales y excepciones de horario especial.
+INCLUIDO EN ESTA VERSIÓN
+- Registro e inicio de sesión con correo y contraseña; recuperación de contraseña.
+- Perfil del paciente con nombre, apellido y teléfono.
+- El paciente consulta sus propios turnos y puede cancelar hasta 24 horas antes.
+- Agenda mensual, semanal y diaria para administración.
+- Vista diaria con turnos reservados, horarios libres y bloqueos.
+- Datos de contacto del paciente desde el turno; enlace para WhatsApp cuando hay teléfono.
+- Cancelación administrativa que libera el horario.
+- Reprogramación administrativa: libera el horario anterior y ocupa el nuevo dentro de una transacción.
+- Excepciones por rango de fechas. Antes de guardar, muestra los turnos que quedan afectados y los conserva.
+- Nombre/descripcion del espacio y número de WhatsApp común configurables por Daiana.
+- Enlace wa.me para contactar. No requiere WhatsApp Business ni pagos.
+- No se envían recordatorios automáticos de WhatsApp.
 
 INSTALACIÓN
-1. En GitHub, reemplazá index.html por este nuevo index.html.
-2. En Firebase > Firestore Database > Reglas, reemplazá todo por firestore.rules y pulsa Publicar.
-3. Esperá unos minutos y abrí la aplicación. Si no ves cambios, recargá la página.
-4. Probá primero con cuentas y turnos ficticios.
+1. En GitHub, reemplazá el contenido de index.html por el archivo nuevo.
+2. En Firebase > Firestore Database > Reglas, reemplazá las reglas por firestore.rules y pulsa Publicar.
+3. Esperá unos minutos y recargá la página.
+4. Probá con cuentas ficticias y turnos de prueba.
 
-IMPORTANTE
-- No cargues pacientes reales todavía. La actualización fue revisada por sintaxis JavaScript, pero no probada contra tu proyecto Firebase ni con Firebase Rules Emulator.
-- La agenda refleja los turnos publicados y las excepciones registradas; no es una historia clínica.
-- Los turnos reservados se conservan aunque se bloquee un día. Daiana debe revisar esos casos y contactar al paciente si corresponde.
-- Si ya tenías horarios libres publicados para fechas bloqueadas, al guardar la excepción se eliminan solo los slots libres; los reservados no se eliminan.
-- Las excepciones eliminadas no restauran automáticamente los horarios anteriores: luego hay que volver a publicar turnos.
+IMPORTANTE: ESTADO Y SEGURIDAD
+- Esta versión todavía NO está validada en tu proyecto Firebase ni con Firebase Rules Emulator. No cargar pacientes reales.
+- Las reglas permiten que cada paciente lea únicamente su propio perfil y sus propios turnos. La cuenta administradora actual sigue siendo la cuenta existente; el traspaso a Daiana se hará al final.
+- No guardar historias clínicas, notas de tratamiento ni información sensible en este portal.
+- No se implementaron recordatorios automáticos; no se simula ningún envío.
+- El nombre del espacio cambia el título visible, pero no crea por sí solo una URL personalizada tipo /e/nombre.
+- Si Firebase muestra un error de índice al consultar agenda, no cambies reglas: informá el mensaje exacto para resolver el índice necesario.
+- La cancelación/reprogramación y la publicación de slots deben probarse con usuarios ficticios antes de uso real.

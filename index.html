@@ -25,7 +25,7 @@ button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a
 </style>
 </head>
 <body>
-<header><h1>Espacio de Psicología</h1><p>Daiana Vion · Atención y turnos</p></header>
+<header><h1 id="brandTitle">Espacio de Psicología</h1><p id="brandSubtitle">Daiana Vion · Atención y turnos</p></header>
 <main>
 <section id="auth" class="card">
 <h2>Bienvenida/o</h2><p class="muted">Ingresá a tu cuenta o registrate para solicitar un turno.</p>
@@ -37,6 +37,8 @@ button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a
 <section id="app" class="hidden">
 <div class="card"><div class="row" style="align-items:center"><h2 id="welcome">Mi espacio</h2><button id="logout" class="secondary">Cerrar sesión</button></div><div id="profileArea" class="muted"></div></div>
 <div id="patientPanel" class="card hidden">
+<h2>Mis datos</h2><div class="row"><div><label>Nombre y apellido</label><input id="patientName" autocomplete="name" maxlength="100"></div><div><label>Teléfono</label><input id="patientPhone" type="tel" autocomplete="tel" maxlength="30"></div></div>
+<button id="savePatientProfile" class="secondary">Guardar mis datos</button>
 <h2>Solicitar un turno</h2><label>Fecha</label><input id="date" type="date">
 <label>Modalidad</label><select id="modality"><option value="presencial">Presencial</option><option value="virtual">Virtual</option></select>
 <label>Horarios disponibles</label><select id="slots"><option value="">Elegí una fecha</option></select>
@@ -67,10 +69,20 @@ button.secondary{background:#eee4de;color:var(--ink)}button.danger{background:#a
 <div class="card">
 <h2>Agenda de Daiana</h2><div class="row"><div><label>Vista</label><select id="calendarView"><option value="month">Mensual</option><option value="week">Semanal</option><option value="day">Diaria</option></select></div><div><label>Fecha</label><input id="calendarDate" type="date"></div></div>
 <div class="row"><button id="calendarPrev" class="secondary">Anterior</button><button id="calendarNext" class="secondary">Siguiente</button></div>
-<div id="calendarTitle" class="statusline"></div><div id="calendarGrid" class="calendar-grid"></div>
+<div id="calendarTitle" class="statusline"></div><p class="muted">La agenda distingue turnos ocupados, horarios libres y días bloqueados. Elegí un día para ver cada horario y los datos de contacto.</p><div id="calendarGrid" class="calendar-grid"></div>
 <h3 id="dayHeading">Detalle del día</h3><div id="daySummary" class="statusline"></div><div id="allAppointments"></div>
 </div>
-<div class="card"><h2>Configuración futura</h2><p class="muted">La gestión de obras sociales/prepagas y los recordatorios automáticos se incorporarán como módulos separados. No se solicitan datos clínicos en este portal.</p></div>
+<div class="card">
+<h2>Identidad y contacto</h2>
+<label>Nombre del espacio (visible para pacientes)</label><input id="brandName" maxlength="70" placeholder="Ej.: Espacio de Psicología">
+<label>Descripción</label><input id="brandDescription" maxlength="100" placeholder="Daiana Vion · Atención y turnos">
+<label>Número de WhatsApp de contacto</label><input id="whatsappNumber" type="tel" maxlength="25" placeholder="54911...">
+<p class="muted">Ingresalo con código de país y área, solo números. Ejemplo Argentina: 54911XXXXXXXX.</p>
+<button id="savePublicSettings">Guardar configuración</button>
+<p class="muted">Se genera un enlace directo a WhatsApp común. No requiere WhatsApp Business ni servicios pagos.</p>
+<div id="adminWhatsappLink"></div>
+</div>
+<div class="card"><h2>Recordatorios</h2><p class="muted">Los recordatorios automáticos por WhatsApp quedan desactivados: requieren una integración externa que puede tener costos. No se enviará ningún mensaje automático.</p></div>
 </div>
 </section>
 <div id="message" class="hidden" role="status"></div>
@@ -88,16 +100,24 @@ function dateKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart
 function parseLocal(date,time){const [y,m,d]=date.split("-").map(Number),[h,min]=time.split(":").map(Number);return new Date(y,m-1,d,h,min)}
 function fmt(ts){return ts?.toDate?ts.toDate().toLocaleString("es-AR",{dateStyle:"medium",timeStyle:"short"}):"Fecha pendiente"}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function ensureProfile(u){const r=doc(db,"users",u.uid),s=await getDoc(r);if(!s.exists())await setDoc(r,{email:u.email||"",createdAt:Timestamp.now()})}
+async function ensureProfile(u){const r=doc(db,"users",u.uid),s=await getDoc(r);if(!s.exists())await setDoc(r,{email:u.email||"",displayName:"",phone:"",createdAt:Timestamp.now()});return (await getDoc(r)).data()||{}}
+function cleanPhone(v){return String(v||"").replace(/\D/g,"")}
+function waUrl(number,text="Hola, quisiera hacer una consulta sobre los turnos."){const n=cleanPhone(number);return n?`https://wa.me/${n}?text=${encodeURIComponent(text)}`:""}
+function setBrand(settings={}){$("brandTitle").textContent=settings.brandName||"Espacio de Psicología";$("brandSubtitle").textContent=settings.brandDescription||"Daiana Vion · Atención y turnos";document.title=$("brandTitle").textContent+" | Turnos"}
+async function loadPublicSettings(){const snap=await getDoc(doc(db,"publicSettings","main"));const v=snap.exists()?snap.data():{};setBrand(v);$("brandName").value=v.brandName||"Espacio de Psicología";$("brandDescription").value=v.brandDescription||"Daiana Vion · Atención y turnos";$("whatsappNumber").value=v.whatsappNumber||"";const link=waUrl(v.whatsappNumber);$("adminWhatsappLink").innerHTML=link?`<a href="${link}" target="_blank" rel="noopener">Probar enlace de WhatsApp</a>`:"<span class='muted'>Todavía no configuraste un número.</span>";return v}
+async function contactLink(){const snap=await getDoc(doc(db,"publicSettings","main"));const n=snap.exists()?snap.data().whatsappNumber:"";return waUrl(n)}
 $("login").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("password").value)}catch(e){msg("No se pudo ingresar. Revisá el correo y la contraseña.")}};
 $("register").onclick=async()=>{try{const c=await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);await ensureProfile(c.user)}catch(e){msg("No se pudo crear la cuenta. Verificá el correo y que la contraseña tenga al menos 6 caracteres.")}};
 $("reset").onclick=async()=>{try{await sendPasswordResetEmail(auth,$("email").value);msg("Te enviamos un correo para recuperar la contraseña.")}catch(e){msg("Ingresá un correo válido para recuperar la contraseña.")}};
 $("logout").onclick=()=>signOut(auth);
+$("savePatientProfile").onclick=async()=>{try{const name=$("patientName").value.trim(),phone=$("patientPhone").value.trim();if(!name||!phone)throw Error("Completá nombre y teléfono.");await setDoc(doc(db,"users",auth.currentUser.uid),{displayName:name,phone,email:auth.currentUser.email||""},{merge:true});msg("Tus datos se guardaron correctamente.")}catch(e){msg(e.message||"No se pudieron guardar tus datos.")}};
+function addPatientWhatsAppButton(){if($("patientWhatsApp"))return;const b=document.createElement("button");b.id="patientWhatsApp";b.className="secondary";b.textContent="Consultar por WhatsApp";b.onclick=async()=>{const url=await contactLink();if(url)window.open(url,"_blank","noopener");else msg("Daiana todavía no configuró su WhatsApp.")};$("patientPanel").prepend(b)}
+$("savePublicSettings").onclick=async()=>{try{const number=cleanPhone($("whatsappNumber").value);if(number&&number.length<10)throw Error("Revisá el número: incluí código de país y área.");const data={brandName:$("brandName").value.trim()||"Espacio de Psicología",brandDescription:$("brandDescription").value.trim()||"Daiana Vion · Atención y turnos",whatsappNumber:number,updatedAt:Timestamp.now()};await setDoc(doc(db,"publicSettings","main"),data,{merge:true});setBrand(data);await loadPublicSettings();msg("Configuración guardada.")}catch(e){msg(e.message||"No se pudo guardar la configuración.")}};
 onAuthStateChanged(auth,async u=>{
  $("auth").classList.toggle("hidden",!!u);$("app").classList.toggle("hidden",!u);if(!u)return;
  try{await ensureProfile(u);isAdmin=u.uid===ADMIN_UID;$("welcome").textContent=isAdmin?"Panel de Daiana":"Mi espacio";$("profileArea").textContent=u.email||"Cuenta";
  $("adminPanel").classList.toggle("hidden",!isAdmin);$("patientPanel").classList.toggle("hidden",isAdmin);
- if(isAdmin){await loadExceptions();await loadAll()}else await loadMine(u);
+ if(isAdmin){await loadPublicSettings();await loadExceptions();await loadAll()}else{const profile=await ensureProfile(u);$("patientName").value=profile.displayName||"";$("patientPhone").value=profile.phone||"";await loadPublicSettings();await loadMine(u);addPatientWhatsAppButton()}
  }catch(e){msg("No se pudo cargar el portal. Revisá la conexión e intentá nuevamente.")}
 });
 $("date").min=dateKey(new Date());$("date").onchange=loadSlots;$("slots").onchange=()=>{const x=slotMap[$("slots").value];if(!x)return;const opts=x.modalities==="virtual"?["virtual"]:x.modalities==="presencial"?["presencial"]:["presencial","virtual"];$("modality").innerHTML=opts.map(v=>`<option value="${v}">${v==="virtual"?"Virtual":"Presencial"}</option>`).join("")};
@@ -118,13 +138,14 @@ async function loadSlots(){
 }
 $("book").onclick=async()=>{
  const id=$("slots").value,u=auth.currentUser;if(!id)return msg("Elegí un horario disponible.");
+ const patientName=$("patientName").value.trim(),patientPhone=$("patientPhone").value.trim();if(!patientName||!patientPhone)return msg("Antes de reservar, completá y guardá tu nombre y teléfono.");
  try{
   await runTransaction(db,async tx=>{
    const sr=doc(db,"publishedSlots",id),slot=await tx.get(sr);
    if(!slot.exists()||slot.data().status!=="open")throw Error("Ese horario acaba de ocuparse. Elegí otro.");
    const x=slot.data(),ar=doc(db,"appointments",id),existing=await tx.get(ar);const allowed=x.modalities||"both";if(allowed!=="both"&&allowed!==$("modality").value)throw Error("Ese turno no ofrece esa modalidad.");
    if(existing.exists()&&existing.data().status==="booked")throw Error("Ese horario ya está reservado.");
-   tx.set(ar,{patientId:u.uid,email:u.email||"",date:x.date,startAt:x.startAt,endAt:x.endAt,status:"booked",modality:$("modality").value,createdAt:Timestamp.now()});
+   tx.set(ar,{patientId:u.uid,email:u.email||"",displayName:patientName,phone:patientPhone,date:x.date,startAt:x.startAt,endAt:x.endAt,status:"booked",modality:$("modality").value,createdAt:Timestamp.now()});
    tx.update(sr,{status:"booked"});
   });
   msg("Turno reservado correctamente.");await loadMine(u);await loadSlots();
@@ -135,6 +156,12 @@ async function loadMine(u){
  if(q.empty){$("myAppointments").textContent="Todavía no tenés turnos.";return}
  q.docs.sort((a,b)=>(a.data().startAt?.toMillis?.()||0)-(b.data().startAt?.toMillis?.()||0));q.forEach(s=>{const a=s.data();if(a.status==="cancelled")return;const el=document.createElement("div");el.className="item";const title=document.createElement("strong");title.textContent=fmt(a.startAt);const status=document.createElement("span");status.className="pill";status.textContent="Reservado";el.append(title,status);const mode=document.createElement("span");mode.className="pill";mode.textContent=a.modality==="virtual"?"Virtual":"Presencial";el.append(mode);
  if(a.status==="booked"){const b=document.createElement("button");b.className="secondary";b.textContent="Cancelar turno";b.onclick=()=>cancelAppointment(s.id,a,false);el.append(b)}$("myAppointments").append(el)});
+}
+async function cancelAppointment(id,a,adminAction){
+ const u=auth.currentUser;if(!u)return;
+ if(!adminAction&&a.startAt?.toDate&&a.startAt.toDate().getTime()-Date.now()<24*60*60*1000)return msg("Los turnos solo pueden cancelarse desde la app hasta 24 horas antes. Contactá a Daiana.");
+ if(!confirm(adminAction?"¿Cancelar este turno? El horario volverá a estar disponible.":"¿Querés cancelar este turno? El horario volverá a estar disponible."))return;
+ try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),sr=doc(db,"publishedSlots",id),[as,ss]=await Promise.all([tx.get(ar),tx.get(sr)]);if(!as.exists()||as.data().status!=="booked")throw Error("El turno ya no está reservado.");if(!adminAction&&(as.data().patientId!==u.uid||as.data().startAt.toDate().getTime()-Date.now()<24*60*60*1000))throw Error("No se puede cancelar desde la cuenta del paciente dentro de las últimas 24 horas.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});if(ss.exists())tx.update(sr,{status:"open"});});msg("Turno cancelado. El horario volvió a quedar disponible.");if(isAdmin)await loadAll();else{await loadMine(u);await loadSlots()}}catch(e){msg(e.message||"No se pudo cancelar el turno.")}
 }
 $("publishSlots").onclick=async()=>{
  if(!confirm("Se van a publicar los horarios disponibles de los próximos 60 días según la agenda habitual y las excepciones. ¿Continuar?"))return;
@@ -171,12 +198,15 @@ $("saveHours").onclick=async()=>{try{const day=$("weekday").value,from=$("from")
 $("exceptionMode").onchange=()=>$("exceptionHours").classList.toggle("hidden",$("exceptionMode").value!=="hours");
 $("exceptionDate").min=dateKey(new Date());$("exceptionDate").value=dateKey(new Date());
 $("exceptionEndDate").min=dateKey(new Date());$("exceptionEndDate").value=dateKey(new Date());$("exceptionDate").onchange=()=>{if(!$("exceptionEndDate").value||$("exceptionEndDate").value<$("exceptionDate").value)$("exceptionEndDate").value=$("exceptionDate").value};
-$("saveException").onclick=async()=>{try{const fromDate=$("exceptionDate").value,toDate=$("exceptionEndDate").value,mode=$("exceptionMode").value;if(!fromDate||!toDate||fromDate<dateKey(new Date())||toDate<fromDate)throw Error("Revisá el período seleccionado.");let from=new Date(fromDate+"T12:00:00"),to=new Date(toDate+"T12:00:00"),batch=writeBatch(db),delBatch=writeBatch(db),n=0,deleted=0;for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=dateKey(d);let data={date,enabled:mode==="hours",note:$("exceptionNote").value.trim().slice(0,100),updatedAt:Timestamp.now()};if(mode==="hours"){const a=$("exceptionFrom").value,b=$("exceptionTo").value;if(!a||!b||a>=b)throw Error("El horario final debe ser posterior al inicial.");data={...data,from:a,to:b,duration:Number($("exceptionDuration").value),modalities:$("modalities").value}}batch.set(doc(db,"availabilityExceptions",date),data);const oldSlots=await getDocs(query(collection(db,"publishedSlots"),where("date","==",date)));oldSlots.forEach(slot=>{if(slot.data().status==="open"){delBatch.delete(slot.ref);deleted++}});if(deleted>0&&deleted%400===0){await delBatch.commit();delBatch=writeBatch(db)}n++;if(n%400===0){await batch.commit();batch=writeBatch(db)}}if(n%400)await batch.commit();if(deleted%400)await delBatch.commit();msg(`Se guardaron ${n} días de excepción y se retiraron ${deleted} horarios libres para que no puedan reservarse. Los turnos ya reservados se conservaron.`);$("exceptionNote").value="";await loadExceptions();await loadAll()}catch(e){msg(e.message||"No se pudo guardar la excepción.")}};
+$("saveException").onclick=async()=>{try{const fromDate=$("exceptionDate").value,toDate=$("exceptionEndDate").value,mode=$("exceptionMode").value;if(!fromDate||!toDate||fromDate<dateKey(new Date())||toDate<fromDate)throw Error("Revisá el período seleccionado.");const affected=await getDocs(query(collection(db,"appointments"),where("date",">=",fromDate),where("date","<=",toDate),where("status","==","booked")));const impacted=affected.docs.map(d=>{const a=d.data();return `${a.displayName||a.email||"Paciente"} · ${a.phone||"sin teléfono"} · ${a.date} ${a.startAt?.toDate?a.startAt.toDate().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"}):""}`});if(impacted.length&&!confirm(`Hay ${impacted.length} turno(s) ya reservado(s) en ese período. Se conservarán, no se cancelarán. Después tendrás que contactar/reprogramar a estas personas:\n\n${impacted.join("\n")}\n\n¿Querés guardar el bloqueo igualmente?`))return;let from=new Date(fromDate+"T12:00:00"),to=new Date(toDate+"T12:00:00"),batch=writeBatch(db),delBatch=writeBatch(db),n=0,deleted=0;for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const date=dateKey(d);let data={date,enabled:mode==="hours",note:$("exceptionNote").value.trim().slice(0,100),updatedAt:Timestamp.now()};if(mode==="hours"){const a=$("exceptionFrom").value,b=$("exceptionTo").value;if(!a||!b||a>=b)throw Error("El horario final debe ser posterior al inicial.");data={...data,from:a,to:b,duration:Number($("exceptionDuration").value),modalities:$("modalities").value}}batch.set(doc(db,"availabilityExceptions",date),data);const oldSlots=await getDocs(query(collection(db,"publishedSlots"),where("date","==",date)));oldSlots.forEach(slot=>{if(slot.data().status==="open"){delBatch.delete(slot.ref);deleted++}});if(deleted>0&&deleted%400===0){await delBatch.commit();delBatch=writeBatch(db)}n++;if(n%400===0){await batch.commit();batch=writeBatch(db)}}if(n%400)await batch.commit();if(deleted%400)await delBatch.commit();msg(`Se guardaron ${n} días de excepción y se retiraron ${deleted} horarios libres para que no puedan reservarse. Los turnos ya reservados se conservaron.`);$("exceptionNote").value="";await loadExceptions();await loadAll()}catch(e){msg(e.message||"No se pudo guardar la excepción.")}};
 async function loadExceptions(){const q=await getDocs(query(collection(db,"availabilityExceptions"),orderBy("date")));$("exceptionsList").innerHTML="";if(q.empty){$("exceptionsList").textContent="No hay excepciones cargadas.";return}q.forEach(s=>{const a=s.data(),el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=a.date+" · "+(a.enabled?`${a.from} a ${a.to} (${a.duration} min)`:"Día cerrado");const p=document.createElement("div");p.className="muted";p.textContent=a.note||"";const b=document.createElement("button");b.className="secondary";b.textContent="Eliminar excepción";b.onclick=async()=>{if(!confirm("¿Eliminar esta excepción? Los turnos ya reservados no se modifican."))return;try{await deleteDoc(doc(db,"availabilityExceptions",s.id));await loadExceptions();msg("Excepción eliminada.")}catch(e){msg("No se pudo eliminar la excepción.")}};el.append(t,p,b);$("exceptionsList").append(el)})}
 $("calendarDate").value=dateKey(new Date());
 $("calendarDate").onchange=loadAll;$("calendarView").onchange=loadAll;
 $("calendarPrev").onclick=()=>shiftCalendar(-1);$("calendarNext").onclick=()=>shiftCalendar(1);
 function shiftCalendar(delta){const d=parseLocal($("calendarDate").value,"12:00"),v=$("calendarView").value;if(v==="month")d.setMonth(d.getMonth()+delta);else d.setDate(d.getDate()+delta*(v==="week"?7:1));$("calendarDate").value=dateKey(d);loadAll()}
+async function rescheduleAppointment(a){
+ try{const q=await getDocs(query(collection(db,"publishedSlots"),where("status","==","open"),where("date",">=",dateKey(new Date()))));const choices=q.docs.filter(d=>d.id!==a.id&&d.data().startAt?.toDate&&d.data().startAt.toDate()>new Date()).sort((x,y)=>x.data().startAt.toMillis()-y.data().startAt.toMillis());if(!choices.length)return msg("No hay horarios libres publicados para reprogramar.");const labels=choices.slice(0,80).map((d,i)=>`${i+1}. ${fmt(d.data().startAt)} (${d.data().date})`);const answer=prompt("Elegí el número del nuevo horario:\n"+labels.join("\n"));const idx=Number(answer)-1;if(!Number.isInteger(idx)||idx<0||idx>=Math.min(choices.length,80))return;const target=choices[idx],oldRef=doc(db,"appointments",a.id),oldSlot=doc(db,"publishedSlots",a.id),newRef=doc(db,"appointments",target.id),newSlot=doc(db,"publishedSlots",target.id);await runTransaction(db,async tx=>{const [os,ns,na]=await Promise.all([tx.get(oldSlot),tx.get(newSlot),tx.get(newRef)]);if(!os.exists()||os.data().status!=="booked"||!ns.exists()||ns.data().status!=="open"||(na.exists()&&na.data().status==="booked"))throw Error("Uno de los horarios cambió. Actualizá la agenda.");tx.update(oldRef,{status:"cancelled",cancelledAt:Timestamp.now(),rescheduledTo:target.id});tx.update(oldSlot,{status:"open"});const x=ns.data();tx.set(newRef,{...a,date:x.date,startAt:x.startAt,endAt:x.endAt,status:"booked",createdAt:Timestamp.now(),rescheduledFrom:a.id});tx.update(newSlot,{status:"booked"});});msg("Turno reprogramado. El horario anterior quedó libre y el nuevo ocupado.");await loadAll()}catch(e){msg(e.message||"No se pudo reprogramar el turno.")}
+}
 async function loadAll(){
  const anchor=parseLocal($("calendarDate").value||dateKey(new Date()),"12:00"),view=$("calendarView").value;let from,to;
  if(view==="month"){from=new Date(anchor.getFullYear(),anchor.getMonth(),1);to=new Date(anchor.getFullYear(),anchor.getMonth()+1,0)}else if(view==="week"){from=new Date(anchor);from.setDate(from.getDate()-((from.getDay()+6)%7));to=new Date(from);to.setDate(to.getDate()+6)}else{from=new Date(anchor);to=new Date(anchor)}
@@ -194,7 +224,7 @@ async function loadAll(){
   }
   const dayKey=dateKey(anchor),daySlots=slots.filter(a=>a.date===dayKey),openCount=daySlots.filter(a=>a.status==="open").length,dayItems=ap.filter(a=>a.date===dayKey).sort((a,b)=>(a.startAt?.toMillis?.()||0)-(b.startAt?.toMillis?.()||0)),dayEx=ex[dayKey];$("dayHeading").textContent="Detalle · "+anchor.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
   const booked=dayItems.filter(a=>a.status==="booked");$("daySummary").textContent=dayEx&&!dayEx.enabled?`DÍA BLOQUEADO${dayEx.note?" · "+dayEx.note:""} · ${booked.length} turnos ya reservados`:booked.length?`${booked.length} turnos reservados · ${openCount} horarios libres · ${dayEx?.enabled?"Horario especial "+dayEx.from+" a "+dayEx.to:"Disponibilidad publicada"}`:`Sin turnos reservados · ${openCount} horarios libres${dayEx&&!dayEx.enabled?" · Bloqueado":""}`;
-  $("allAppointments").innerHTML="";if(!dayItems.length){$("allAppointments").textContent="No hay turnos registrados para este día."}dayItems.forEach(a=>{const el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=fmt(a.startAt)+" · "+(a.status==="cancelled"?"Cancelado":"Reservado");const p=document.createElement("div");p.className="muted";p.textContent=(a.email||"Paciente")+" · "+(a.modality==="virtual"?"Virtual":"Presencial");el.append(t,p);if(a.status==="booked"){const b=document.createElement("button");b.className="danger";b.textContent="Cancelar turno";b.onclick=()=>cancelAppointment(a.id,a,true);el.append(b)}$("allAppointments").append(el)});
+  $("allAppointments").innerHTML="";if(!dayItems.length){$("allAppointments").textContent="No hay turnos registrados para este día."}daySlots.filter(x=>x.status==="open").sort((a,b)=>(a.startAt?.toMillis?.()||0)-(b.startAt?.toMillis?.()||0)).forEach(x=>{const el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=fmt(x.startAt)+" · DISPONIBLE";const p=document.createElement("div");p.className="muted";p.textContent="Horario libre para reservar";el.append(t,p);$("allAppointments").append(el)});dayItems.forEach(a=>{const el=document.createElement("div");el.className="item";const t=document.createElement("strong");t.textContent=fmt(a.startAt)+" · "+(a.status==="cancelled"?"Cancelado":"Reservado");const p=document.createElement("div");p.className="muted";p.textContent=`${a.displayName||"Paciente"} · ${a.phone||"Teléfono no informado"} · ${a.email||""} · ${a.modality==="virtual"?"Virtual":"Presencial"}`;el.append(t,p);if(a.status==="booked"){const contact=document.createElement("button");contact.className="secondary";contact.textContent="Contactar por WhatsApp";contact.onclick=()=>{const n=cleanPhone(a.phone);if(n)window.open(`https://wa.me/${n}?text=${encodeURIComponent("Hola "+(a.displayName||"")+", te contacto por tu turno del "+a.date+".")}`,"_blank","noopener");else msg("Este paciente no tiene teléfono cargado.")};el.append(contact);const b=document.createElement("button");b.className="danger";b.textContent="Cancelar turno y liberar horario";b.onclick=()=>cancelAppointment(a.id,a,true);el.append(b);const r=document.createElement("button");r.className="secondary";r.textContent="Reprogramar turno";r.onclick=()=>rescheduleAppointment(a);el.append(r)}$("allAppointments").append(el)});
  }catch(e){msg("No se pudo cargar la agenda. Si Firebase solicita un índice, avisame antes de tocarlo.")}
 }
 
