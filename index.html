@@ -185,8 +185,8 @@ $("book").onclick=async()=>{
   await runTransaction(db,async tx=>{
    const sr=doc(db,"publishedSlots",id),slot=await tx.get(sr);
    if(!slot.exists()||slot.data().status!=="open")throw Error("Ese horario acaba de ocuparse. Elegí otro.");
-   const x=slot.data(),ar=doc(db,"appointments",id),existing=await tx.get(ar);const allowed=x.modalities||"both";if(allowed!=="both"&&allowed!==$("modality").value)throw Error("Ese turno no ofrece esa modalidad.");
-   if(existing.exists()&&existing.data().status==="booked")throw Error("Ese horario ya está reservado.");
+   const x=slot.data(),ar=doc(db,"appointments",id);const allowed=x.modalities||"both";if(allowed!=="both"&&allowed!==$("modality").value)throw Error("Ese turno no ofrece esa modalidad.");
+   // No leer appointments: los pacientes no deben poder consultar turnos ajenos. El slot abierto es el bloqueo atomico.
    tx.set(ar,{patientId:u.uid,email:u.email||"",displayName:patientName,phone:patientPhone,date:x.date,startAt:x.startAt,endAt:x.endAt,status:"booked",modality:$("modality").value,createdAt:Timestamp.now()});
    tx.update(sr,{status:"booked"});
   });
@@ -201,9 +201,9 @@ async function loadMine(u){
 }
 async function cancelAppointment(id,a,adminAction){
  const u=auth.currentUser;if(!u)return;
- if(!adminAction&&a.startAt?.toDate&&a.startAt.toDate().getTime()-Date.now()<24*60*60*1000)return msg("Los turnos solo pueden cancelarse desde la app hasta 24 horas antes. Contactá a Daiana.");
+ if(!adminAction&&a.startAt?.toDate&&a.startAt.toDate().getTime()-Date.now()<=24*60*60*1000)return msg("Los turnos solo pueden cancelarse desde la app hasta 24 horas antes. Contactá a Daiana.");
  if(!confirm(adminAction?"¿Cancelar este turno? El horario volverá a estar disponible.":"¿Querés cancelar este turno? El horario volverá a estar disponible."))return;
- try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),sr=doc(db,"publishedSlots",id),[as,ss]=await Promise.all([tx.get(ar),tx.get(sr)]);if(!as.exists()||as.data().status!=="booked")throw Error("El turno ya no está reservado.");if(!adminAction&&(as.data().patientId!==u.uid||as.data().startAt.toDate().getTime()-Date.now()<24*60*60*1000))throw Error("No se puede cancelar desde la cuenta del paciente dentro de las últimas 24 horas.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});if(ss.exists())tx.update(sr,{status:"open"});});msg("Turno cancelado. El horario volvió a quedar disponible.");if(isAdmin)await loadAll();else{await loadMine(u);await loadSlots()}}catch(e){msg(e.message||"No se pudo cancelar el turno.")}
+ try{await runTransaction(db,async tx=>{const ar=doc(db,"appointments",id),sr=doc(db,"publishedSlots",id),[as,ss]=await Promise.all([tx.get(ar),tx.get(sr)]);if(!as.exists()||as.data().status!=="booked")throw Error("El turno ya no está reservado.");if(!adminAction&&(as.data().patientId!==u.uid||as.data().startAt.toDate().getTime()-Date.now()<=24*60*60*1000))throw Error("No se puede cancelar desde la cuenta del paciente dentro de las últimas 24 horas.");tx.update(ar,{status:"cancelled",cancelledAt:Timestamp.now()});if(ss.exists())tx.update(sr,{status:"open"});});msg("Turno cancelado. El horario volvió a quedar disponible.");if(isAdmin)await loadAll();else{await loadMine(u);await loadSlots()}}catch(e){msg(e.message||"No se pudo cancelar el turno.")}
 }
 $("publishSlots").onclick=async()=>{
  if(!confirm("Se van a publicar los horarios disponibles de los próximos 60 días según la agenda habitual y las excepciones. ¿Continuar?"))return;
