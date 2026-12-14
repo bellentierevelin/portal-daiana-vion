@@ -256,7 +256,7 @@ async function publishFutureSlots(){
   else if(!holidayName(date)){const regular=await getDoc(doc(db,"availability",String(day.getDay())));if(regular.exists()&&regular.data().enabled)h=regular.data()}
   if(!h)continue;
   const blocks=Array.isArray(h.blocks)&&h.blocks.length?h.blocks:[{from:h.from,to:h.to,duration:h.duration||60,modalities:h.modalities||"both"}];
-  for(const block of blocks){
+  for(const block of [...blocks].sort((a,b)=>String(a.from||"").localeCompare(String(b.from||"")) )){
    if(!block.from||!block.to||block.from>=block.to)continue;
    const duration=Number(block.duration||60);
    const [startHour,startMinute]=block.from.split(":").map(Number);
@@ -267,6 +267,13 @@ async function publishFutureSlots(){
     if(t<=new Date())continue;
     const end=parseLocal(date,String(Math.floor((minute+duration)/60)).padStart(2,"0")+":"+String((minute+duration)%60).padStart(2,"0"));
     const id=date+"_"+String(t.getHours()).padStart(2,"0")+"-"+String(t.getMinutes()).padStart(2,"0");
+    const startMs=t.getTime(),endMs=end.getTime();
+    // Nunca publicar sesiones que se superpongan con un turno ya reservado,
+    // aunque ese turno provenga de una configuración anterior.
+    const overlapsBooked=[...existingById.values()].some(prior=>prior.id!==id&&prior.date===date&&prior.status==="booked"&&prior.startAt?.toDate&&prior.endAt?.toDate&&startMs<prior.endAt.toDate().getTime()&&endMs>prior.startAt.toDate().getTime());
+    // Tampoco permitir cruces entre bloques o duraciones diferentes del mismo día.
+    const overlapsGenerated=[...desired.values()].some(prior=>prior.date===date&&startMs<prior.endAt.toDate().getTime()&&endMs>prior.startAt.toDate().getTime());
+    if(overlapsBooked||overlapsGenerated)continue;
     desired.set(id,{date,startAt:Timestamp.fromDate(t),endAt:Timestamp.fromDate(end),status:"open",modalities:block.modalities||h.modalities||"both",createdAt:Timestamp.now()});
    }
   }
